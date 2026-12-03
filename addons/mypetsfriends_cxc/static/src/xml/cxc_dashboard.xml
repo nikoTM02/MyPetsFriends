@@ -1,0 +1,415 @@
+<templates xml:space="preserve">
+
+    <t t-name="mypetsfriends_cxc.CxcDashboard">
+
+        <div class="o_cxc_dashboard p-4 h-100 overflow-auto">
+
+            <h2 class="mb-4">
+                Reporte de Cuentas por Cobrar
+            </h2>
+
+            <!-- PANEL DE FILTROS -->
+            <div class="card shadow-sm p-3 mb-4">
+
+                <h4 class="mb-3">Filtros del reporte</h4>
+
+                <div class="row g-3">
+
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Cliente o documento</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            placeholder="Buscar cliente o factura..."
+                            t-att-value="this.state.filtros.busqueda"
+                            t-on-input="(ev) => this.cambiarFiltro('busqueda', ev.target.value)"
+                        />
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Estado</label>
+                        <select
+                            class="form-select"
+                            t-att-value="this.state.filtros.estado"
+                            t-on-change="(ev) => this.cambiarFiltro('estado', ev.target.value)"
+                        >
+                            <option value="todos">Todos</option>
+                            <option value="pagada">Pagadas</option>
+                            <option value="vencida">Vencidas</option>
+                            <option value="por_vencer">Por vencer</option>
+                            <option value="sin_vencimiento">Sin vencimiento</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">ID del vendedor</label>
+                        <input
+                            type="number"
+                            min="1"
+                            class="form-control"
+                            placeholder="ID del vendedor"
+                            t-att-value="this.state.filtros.vendedor_id"
+                            t-on-input="(ev) => this.cambiarFiltro('vendedor_id', ev.target.value)"
+                        />
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label class="form-label">Emisión desde</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            t-att-value="this.state.filtros.fecha_desde"
+                            t-on-change="(ev) => this.cambiarFiltro('fecha_desde', ev.target.value)"
+                        />
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label class="form-label">Emisión hasta</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            t-att-value="this.state.filtros.fecha_hasta"
+                            t-on-change="(ev) => this.cambiarFiltro('fecha_hasta', ev.target.value)"
+                        />
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label class="form-label">Vencimiento desde</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            t-att-value="this.state.filtros.vencimiento_desde"
+                            t-on-change="(ev) => this.cambiarFiltro('vencimiento_desde', ev.target.value)"
+                        />
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label class="form-label">Vencimiento hasta</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            t-att-value="this.state.filtros.vencimiento_hasta"
+                            t-on-change="(ev) => this.cambiarFiltro('vencimiento_hasta', ev.target.value)"
+                        />
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">ID de moneda</label>
+                        <input
+                            type="number"
+                            min="1"
+                            class="form-control"
+                            placeholder="Ejemplo: 157"
+                            t-att-value="this.state.filtros.moneda_id"
+                            t-on-input="(ev) => this.cambiarFiltro('moneda_id', ev.target.value)"
+                        />
+                    </div>
+
+                </div>
+
+                <!-- BOTONES -->
+                <div class="mt-3 d-flex gap-2 flex-wrap">
+
+                    <button
+                        class="btn btn-primary"
+                        t-on-click="this.aplicarFiltros"
+                    >
+                        Aplicar filtros
+                    </button>
+
+                    <button
+                        class="btn btn-secondary"
+                        t-on-click="this.limpiarFiltros"
+                    >
+                        Limpiar
+                    </button>
+
+                    <button
+                        class="btn btn-success"
+                        t-on-click="this.cargarDatos"
+                        t-att-disabled="this.state.cargando"
+                    >
+                        <i class="fa fa-refresh me-1"/>
+                        Actualizar
+                    </button>
+
+                    <button
+                        class="btn btn-primary"
+                        t-on-click="this.exportarExcel"
+                        t-att-disabled="this.state.cargando"
+                    >
+                        <i class="fa fa-file-excel-o me-1"/>
+                        Exportar a Excel
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- CARGANDO -->
+            <t t-if="this.state.cargando">
+                <div class="alert alert-info">
+                    Cargando reporte...
+                </div>
+            </t>
+
+            <t t-else="">
+
+                <!-- SEIS INDICADORES -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm p-3">
+                            <h5>Total por cobrar</h5>
+                            <h3>
+                                <t t-out="this.state.indicadores.total_por_cobrar"/>
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm p-3">
+                            <h5>Total vencido</h5>
+                            <h3 class="text-danger">
+                                <t t-out="this.state.indicadores.total_vencido"/>
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm p-3">
+                            <h5>Total por vencer</h5>
+                            <h3 class="text-success">
+                                <t t-out="this.state.indicadores.total_por_vencer"/>
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm p-3">
+                            <h5>Facturas pendientes</h5>
+                            <h3>
+                                <t t-out="this.state.indicadores.facturas_pendientes"/>
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm p-3">
+                            <h5>Clientes con saldo</h5>
+                            <h3>
+                                <t t-out="this.state.indicadores.clientes_con_saldo"/>
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm p-3">
+                            <h5>Días promedio de mora</h5>
+                            <h3>
+                                <t t-out="this.state.indicadores.dias_promedio_mora"/>
+                            </h3>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- SELECTOR DE VISTAS -->
+                <div class="card shadow-sm p-3 mb-4">
+
+                    <h4 class="mb-3">Vistas del reporte</h4>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        <button
+                            t-att-class="this.state.vista === 'detalle' ? 'btn btn-primary' : 'btn btn-outline-primary'"
+                            t-on-click="() => this.cambiarVista('detalle')"
+                        >
+                            Detalle por factura
+                        </button>
+
+                        <button
+                            t-att-class="this.state.vista === 'cliente' ? 'btn btn-primary' : 'btn btn-outline-primary'"
+                            t-on-click="() => this.cambiarVista('cliente')"
+                        >
+                            Agrupar por cliente
+                        </button>
+
+                        <button
+                            t-att-class="this.state.vista === 'vendedor' ? 'btn btn-primary' : 'btn btn-outline-primary'"
+                            t-on-click="() => this.cambiarVista('vendedor')"
+                        >
+                            Agrupar por vendedor
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- TABLA DEL REPORTE -->
+                <div class="card shadow-sm p-3">
+
+                    <div class="d-flex justify-content-between mb-3">
+
+                        <h4>
+                            <t t-if="this.state.vista === 'detalle'">
+                                Detalle de facturas
+                            </t>
+
+                            <t t-elif="this.state.vista === 'cliente'">
+                                Cuentas agrupadas por cliente
+                            </t>
+
+                            <t t-else="">
+                                Cuentas agrupadas por vendedor
+                            </t>
+                        </h4>
+
+                        <span class="badge text-bg-primary">
+                            Registros:
+                            <t t-out="this.state.cantidad"/>
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <!-- DETALLE POR FACTURA -->
+                        <table
+                            t-if="this.state.vista === 'detalle'"
+                            class="table table-hover table-striped"
+                        >
+
+                            <thead>
+                                <tr>
+                                    <th>Factura</th>
+                                    <th>Cliente</th>
+                                    <th>Vendedor</th>
+                                    <th>Emisión</th>
+                                    <th>Vencimiento</th>
+                                    <th>Total</th>
+                                    <th>Saldo pendiente</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr
+                                    t-foreach="this.state.registros"
+                                    t-as="registro"
+                                    t-key="registro.factura_id"
+                                >
+                                    <td>
+                                        <t t-out="registro.factura"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.cliente"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.vendedor"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.fecha_emision"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.fecha_vencimiento"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.total"/>
+                                        <t t-out="registro.moneda"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.saldo_pendiente"/>
+                                        <t t-out="registro.moneda"/>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge text-bg-secondary">
+                                            <t t-out="registro.estado"/>
+                                        </span>
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                        <!-- AGRUPADO POR CLIENTE O VENDEDOR -->
+                        <table
+                            t-if="this.state.vista !== 'detalle'"
+                            class="table table-hover table-striped"
+                        >
+
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <t t-if="this.state.vista === 'cliente'">
+                                            Cliente
+                                        </t>
+                                        <t t-else="">
+                                            Vendedor
+                                        </t>
+                                    </th>
+
+                                    <th>Moneda</th>
+                                    <th>Cantidad de facturas</th>
+                                    <th>Saldo pendiente</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr
+                                    t-foreach="this.state.registros"
+                                    t-as="registro"
+                                    t-key="registro.grupo_id + '-' + registro.moneda"
+                                >
+                                    <td>
+                                        <t t-out="registro.nombre"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.moneda"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.facturas"/>
+                                    </td>
+
+                                    <td>
+                                        <t t-out="registro.saldo_pendiente"/>
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                        <!-- SIN RESULTADOS -->
+                        <div
+                            t-if="this.state.registros.length === 0"
+                            class="alert alert-warning mb-0"
+                        >
+                            No se encontraron registros con los filtros seleccionados.
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </t>
+
+        </div>
+
+    </t>
+
+</templates>
