@@ -22,6 +22,7 @@
     ],
 
     'data': [
+    'security/cxc_security.xml',
     'security/ir.access.csv',
     'views/cxc_views.xml',
     'views/cxc_export_views.xml',

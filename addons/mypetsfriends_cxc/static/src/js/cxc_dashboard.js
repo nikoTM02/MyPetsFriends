@@ -14,6 +14,8 @@ class CxcDashboard extends Component {
         this.state = proxy({
             indicadores: {},
             registros: [],
+            vendedores: [],
+            monedas: [],
             cantidad: 0,
             vista: "detalle",
             cargando: true,
@@ -31,6 +33,8 @@ class CxcDashboard extends Component {
         });
 
         onWillStart(async () => {
+            await this.cargarVendedores();
+            await this.cargarMonedas();
             await this.cargarDatos();
         });
     }
@@ -38,6 +42,44 @@ class CxcDashboard extends Component {
     cambiarFiltro(campo, valor) {
         this.state.filtros[campo] = valor;
     }
+
+    async cargarVendedores() {
+    try {
+        this.state.vendedores = await this.orm.call(
+            "mypetsfriends.cxc.dashboard",
+            "obtener_vendedores",
+            []
+        );
+
+        console.log(
+            "VENDEDORES RECIBIDOS:",
+            this.state.vendedores
+        );
+
+    } catch (error) {
+        console.error("Error al cargar los vendedores:", error);
+        this.state.vendedores = [];
+    }
+}
+
+   async cargarMonedas() {
+    try {
+        this.state.monedas = await this.orm.call(
+            "mypetsfriends.cxc.dashboard",
+            "obtener_monedas",
+            []
+        );
+
+        console.log(
+            "MONEDAS RECIBIDAS:",
+            this.state.monedas
+        );
+
+    } catch (error) {
+        console.error("Error al cargar las monedas:", error);
+        this.state.monedas = [];
+    }
+}
 
     async cargarDatos() {
         this.state.cargando = true;

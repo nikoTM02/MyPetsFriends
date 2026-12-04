@@ -42,15 +42,22 @@
                     </div>
 
                     <div class="col-12 col-md-4">
-                        <label class="form-label">ID del vendedor</label>
-                        <input
-                            type="number"
-                            min="1"
-                            class="form-control"
-                            placeholder="ID del vendedor"
+                        <label class="form-label">Vendedor</label>
+                        <select
+                            class="form-select"
                             t-att-value="this.state.filtros.vendedor_id"
-                            t-on-input="(ev) => this.cambiarFiltro('vendedor_id', ev.target.value)"
-                        />
+                            t-on-change="(ev) => this.cambiarFiltro('vendedor_id', ev.target.value)"
+                        >
+                        <option value="">Todos los vendedores</option>
+                            <option
+                                t-foreach="this.state.vendedores"
+                                t-as="vendedor"
+                                t-key="vendedor.id"
+                                t-att-value="vendedor.id"
+                                >
+                            <t t-out="vendedor.name"/>
+                            </option>
+                        </select>
                     </div>
 
                     <div class="col-12 col-md-3">
@@ -94,15 +101,24 @@
                     </div>
 
                     <div class="col-12 col-md-4">
-                        <label class="form-label">ID de moneda</label>
-                        <input
-                            type="number"
-                            min="1"
-                            class="form-control"
-                            placeholder="Ejemplo: 157"
+                        <label class="form-label">Moneda</label>
+
+                        <select
+                            class="form-select"
                             t-att-value="this.state.filtros.moneda_id"
-                            t-on-input="(ev) => this.cambiarFiltro('moneda_id', ev.target.value)"
-                        />
+                            t-on-change="(ev) => this.cambiarFiltro('moneda_id', ev.target.value)"
+                        >
+                        <option value="">Todas las monedas</option>
+
+                        <option
+                            t-foreach="this.state.monedas"
+                            t-as="moneda"
+                            t-key="moneda.id"
+                            t-att-value="moneda.id"
+                            >
+                        <t t-out="moneda.name"/> (<t t-out="moneda.symbol"/>)
+                        </option>
+                        </select>
                     </div>
 
                 </div>

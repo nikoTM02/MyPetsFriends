@@ -5,6 +5,7 @@ import json
 import xlsxwriter
 
 from odoo import models, fields
+from odoo.exceptions import AccessError
 
 
 class CxcExportWizard(models.TransientModel):
@@ -39,6 +40,27 @@ class CxcExportWizard(models.TransientModel):
 
     def generar_excel(self):
         self.ensure_one()
+
+        usuario = self.env.user
+
+        tiene_acceso = (
+            usuario.has_group('base.group_system')
+            or usuario.has_group(
+                'mypetsfriends_cxc.group_cxc_manager'
+            )
+            or usuario.has_group(
+                'mypetsfriends_cxc.group_cxc_seller'
+            )
+            or usuario.has_group(
+                'mypetsfriends_cxc.group_cxc_billing'
+            )
+        )
+
+        if not tiene_acceso:
+            raise AccessError(
+                'No tienes permiso para exportar reportes '
+                'de Cuentas por Cobrar.'
+            )
 
         filtros = json.loads(self.filtros_json or '{}')
 

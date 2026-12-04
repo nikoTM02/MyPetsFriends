@@ -1,12 +1,90 @@
 from odoo import models, fields, api
-
+from odoo.exceptions import AccessError
 
 class CxcDashboard(models.AbstractModel):
     _name = 'mypetsfriends.cxc.dashboard'
     _description = 'Indicadores de Cuentas por Cobrar'
 
+    def _verificar_acceso_cxc(self):
+        usuario = self.env.user
+
+        es_administrador = usuario.has_group('base.group_system')
+        es_gerente = usuario.has_group(
+            'mypetsfriends_cxc.group_cxc_manager'
+        )
+        es_vendedor = usuario.has_group(
+            'mypetsfriends_cxc.group_cxc_seller'
+        )
+        es_facturacion = usuario.has_group(
+            'mypetsfriends_cxc.group_cxc_billing'
+        )
+
+        if not (
+            es_administrador
+            or es_gerente
+            or es_vendedor
+            or es_facturacion
+        ):
+            raise AccessError(
+                'No tienes permiso para acceder al módulo de '
+                'Cuentas por Cobrar.'
+            )
+
+        return es_administrador, es_gerente, es_facturacion
+
+    @api.model
+    def obtener_vendedores(self):
+        self._verificar_acceso_cxc()
+
+        grupos_ids = [
+            self.env.ref(
+                'mypetsfriends_cxc.group_cxc_seller'
+            ).id,
+            self.env.ref(
+                'mypetsfriends_cxc.group_cxc_manager'
+            ).id,
+            self.env.ref(
+                'base.group_system'
+            ).id,
+        ]
+
+        usuarios = self.env['res.users'].sudo().search([
+            ('active', '=', True),
+            ('share', '=', False),
+            ('group_ids', 'in', grupos_ids),
+        ], order='name')
+
+        return [
+            {
+                'id': usuario.id,
+                'name': usuario.name,
+            }
+            for usuario in usuarios
+        ]
+
+    @api.model
+    def obtener_monedas(self):
+        self._verificar_acceso_cxc()
+
+        monedas = self.env['res.currency'].sudo().search(
+            [('active', '=', True)],
+            order='name'
+        )
+
+        return [
+            {
+                'id': moneda.id,
+                'name': moneda.name,
+                'symbol': moneda.symbol,
+            }
+            for moneda in monedas
+        ]
+
     def _obtener_facturas_filtradas(self, filtros=None):
         filtros = filtros or {}
+        es_administrador, es_gerente, es_facturacion = (
+            self._verificar_acceso_cxc()
+        )
         hoy = fields.Date.context_today(self)
 
         dominio = [
@@ -57,6 +135,14 @@ class CxcDashboard(models.AbstractModel):
         if moneda_id:
             dominio.append(
                 ('currency_id', '=', int(moneda_id))
+            )
+
+        # El vendedor solamente puede consultar sus propias facturas.
+        if not (
+            es_administrador or es_gerente or es_facturacion
+        ):
+            dominio.append(
+                ('invoice_user_id', '=', self.env.uid)
             )
 
         facturas = self.env['account.move'].search(
